@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       operation:
-        description: 'Liquibase operation'
+        description: 'Operation'
         required: true
         default: 'update'
         type: choice
@@ -22,6 +22,15 @@ on:
           - validate
           - changelog-sync
           - rollback-count
+          - rollback
+          - tag
+      count:
+        description: 'Number of changesets to roll back (rollback-count only)'
+        required: false
+        default: '1'
+      tag:
+        description: 'Tag name (rollback or tag operations)'
+        required: false
 
 env:
   DB_URL: jdbc:postgresql://ep-shy-union-amn03cdc.c-5.us-east-1.aws.neon.tech/neondb?sslmode=require
@@ -80,6 +89,18 @@ jobs:
             --changeLogFile="${{ env.CHANGELOG_FILE }}" \
             update
 
+      - name: Tag deployment
+        run: |
+          docker run --rm \
+            -v ${{ github.workspace }}:/liquibase/workspace \
+            -w /liquibase/workspace \
+            ${{ env.LIQUIBASE_IMAGE }} \
+            --url="${{ env.DB_URL }}" \
+            --username="${{ secrets.DB_USERNAME }}" \
+            --password="${{ secrets.DB_PASSWORD }}" \
+            --changeLogFile="${{ env.CHANGELOG_FILE }}" \
+            tag "deploy-${{ github.sha }}"
+
   manual:
     name: Manual Operation
     runs-on: ubuntu-latest
@@ -87,7 +108,47 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Liquibase rollback-count
+        if: github.event.inputs.operation == 'rollback-count'
+        run: |
+          docker run --rm \
+            -v ${{ github.workspace }}:/liquibase/workspace \
+            -w /liquibase/workspace \
+            ${{ env.LIQUIBASE_IMAGE }} \
+            --url="${{ env.DB_URL }}" \
+            --username="${{ secrets.DB_USERNAME }}" \
+            --password="${{ secrets.DB_PASSWORD }}" \
+            --changeLogFile="${{ env.CHANGELOG_FILE }}" \
+            rollback-count ${{ github.event.inputs.count }}
+
+      - name: Liquibase rollback to tag
+        if: github.event.inputs.operation == 'rollback'
+        run: |
+          docker run --rm \
+            -v ${{ github.workspace }}:/liquibase/workspace \
+            -w /liquibase/workspace \
+            ${{ env.LIQUIBASE_IMAGE }} \
+            --url="${{ env.DB_URL }}" \
+            --username="${{ secrets.DB_USERNAME }}" \
+            --password="${{ secrets.DB_PASSWORD }}" \
+            --changeLogFile="${{ env.CHANGELOG_FILE }}" \
+            rollback "${{ github.event.inputs.tag }}"
+
+      - name: Liquibase tag
+        if: github.event.inputs.operation == 'tag'
+        run: |
+          docker run --rm \
+            -v ${{ github.workspace }}:/liquibase/workspace \
+            -w /liquibase/workspace \
+            ${{ env.LIQUIBASE_IMAGE }} \
+            --url="${{ env.DB_URL }}" \
+            --username="${{ secrets.DB_USERNAME }}" \
+            --password="${{ secrets.DB_PASSWORD }}" \
+            --changeLogFile="${{ env.CHANGELOG_FILE }}" \
+            tag "${{ github.event.inputs.tag }}"
+
       - name: Liquibase ${{ github.event.inputs.operation }}
+        if: ${{ !contains(fromJson('["rollback-count","rollback","tag"]'), github.event.inputs.operation) }}
         run: |
           docker run --rm \
             -v ${{ github.workspace }}:/liquibase/workspace \
