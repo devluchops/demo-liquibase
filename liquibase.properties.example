@@ -1,0 +1,13 @@
+# Copy this file to liquibase.properties and fill in your values
+# liquibase.properties is gitignored - never commit real credentials
+
+changeLogFile=changelog/db.changelog-master.yaml
+liquibase.hub.mode=off
+
+# Connection (use UNPOOLED URL for Liquibase - pgbouncer causes issues with DATABASECHANGELOGLOCK)
+url=jdbc:postgresql://YOUR_HOST/YOUR_DATABASE?sslmode=require
+username=YOUR_USERNAME
+password=YOUR_PASSWORD
+driver=org.postgresql.Driver
+
+# defaultSchemaName=public

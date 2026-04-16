@@ -1,0 +1,5 @@
+databaseChangeLog:
+  - include:
+      file: changelog/baseline/001-baseline.sql
+  - include:
+      file: changelog/v1.1.0/001-add-product-tags.sql

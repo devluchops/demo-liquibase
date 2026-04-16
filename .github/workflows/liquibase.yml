@@ -1,0 +1,87 @@
+name: Liquibase Migrations
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'changelog/**'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'changelog/**'
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: 'Liquibase operation'
+        required: true
+        default: 'update'
+        type: choice
+        options:
+          - update
+          - status
+          - validate
+          - changelogSync
+          - rollbackCount
+
+env:
+  DB_URL: jdbc:postgresql://ep-shy-union-amn03cdc.c-5.us-east-1.aws.neon.tech/neondb?sslmode=require
+  CHANGELOG_FILE: changelog/db.changelog-master.yaml
+
+jobs:
+  validate:
+    name: Validate Changelog
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Liquibase Validate
+        uses: liquibase/liquibase-github-action@v7
+        with:
+          operation: validate
+          changeLogFile: ${{ env.CHANGELOG_FILE }}
+          url: ${{ env.DB_URL }}
+          username: ${{ secrets.DB_USERNAME }}
+          password: ${{ secrets.DB_PASSWORD }}
+
+      - name: Liquibase Status
+        uses: liquibase/liquibase-github-action@v7
+        with:
+          operation: status
+          changeLogFile: ${{ env.CHANGELOG_FILE }}
+          url: ${{ env.DB_URL }}
+          username: ${{ secrets.DB_USERNAME }}
+          password: ${{ secrets.DB_PASSWORD }}
+
+  migrate:
+    name: Apply Migrations
+    runs-on: ubuntu-latest
+    needs: validate
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Liquibase Update
+        uses: liquibase/liquibase-github-action@v7
+        with:
+          operation: update
+          changeLogFile: ${{ env.CHANGELOG_FILE }}
+          url: ${{ env.DB_URL }}
+          username: ${{ secrets.DB_USERNAME }}
+          password: ${{ secrets.DB_PASSWORD }}
+
+  manual:
+    name: Manual Operation
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Liquibase ${{ github.event.inputs.operation }}
+        uses: liquibase/liquibase-github-action@v7
+        with:
+          operation: ${{ github.event.inputs.operation }}
+          changeLogFile: ${{ env.CHANGELOG_FILE }}
+          url: ${{ env.DB_URL }}
+          username: ${{ secrets.DB_USERNAME }}
+          password: ${{ secrets.DB_PASSWORD }}
