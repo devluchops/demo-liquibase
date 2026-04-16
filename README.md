@@ -1,29 +1,29 @@
-# Liquibase Demo — E-Commerce Database Version Control
+# Demo Liquibase — Control de Versiones para Base de Datos E-Commerce
 
-This repository demonstrates how to use **Liquibase** to apply database version control to an existing PostgreSQL database, with a fully automated CI/CD pipeline via GitHub Actions.
-
----
-
-## What is Liquibase?
-
-Liquibase is an open-source database change management tool that lets you track, version, and deploy database changes the same way you manage application code — through version control.
-
-![How Liquibase Works](https://images.ctfassets.net/pwh015rnjb4s/5A07800h2FrlaK8yfGqDQ6/5c123b64245c47edf2b244e2ba5cb9ba/how_liquibase_works_509x249.png)
-
-Instead of manually running SQL scripts across environments, Liquibase tracks which changes have already been applied and only runs what's new.
+Este repositorio demuestra cómo usar **Liquibase** para aplicar control de versiones a una base de datos PostgreSQL existente, con un pipeline CI/CD completamente automatizado mediante GitHub Actions.
 
 ---
 
-## Core Concepts
+## ¿Qué es Liquibase?
+
+Liquibase es una herramienta open-source de gestión de cambios en bases de datos. Permite rastrear, versionar y desplegar cambios de BD de la misma forma en que se gestiona el código fuente — a través del control de versiones.
+
+![Cómo funciona Liquibase](https://images.ctfassets.net/pwh015rnjb4s/5A07800h2FrlaK8yfGqDQ6/5c123b64245c47edf2b244e2ba5cb9ba/how_liquibase_works_509x249.png)
+
+En lugar de ejecutar scripts SQL manualmente en cada ambiente, Liquibase registra qué cambios ya fueron aplicados y solo ejecuta los que son nuevos.
+
+---
+
+## Conceptos Clave
 
 ### Changelog
-The changelog is the file that lists all database changes in order. In this project we use a master YAML file that includes individual SQL files per version:
+Es el archivo que lista todos los cambios de la base de datos en orden. En este proyecto usamos un archivo YAML maestro que incluye archivos SQL individuales por versión:
 
 ```
 changelog/
-├── db.changelog-master.yaml       ← master index
+├── db.changelog-master.yaml       ← índice maestro
 ├── baseline/
-│   └── 001-baseline.sql           ← existing schema registered (not executed)
+│   └── 001-baseline.sql           ← esquema existente registrado (no se ejecuta)
 ├── v1.1.0/
 │   └── 001-add-product-tags.sql
 ├── v1.2.0/
@@ -36,22 +36,22 @@ changelog/
 ```
 
 ### Changeset
-Each unit of change. Liquibase tracks every changeset by `author:id` in a table called `DATABASECHANGELOG` and never runs the same changeset twice.
+Es la unidad mínima de cambio. Liquibase rastrea cada changeset por `autor:id` en una tabla llamada `DATABASECHANGELOG` y nunca ejecuta el mismo changeset dos veces.
 
 ```sql
 --changeset luisvalencia:v1.2.0-create-wishlist
 CREATE TABLE wishlists (
     id          SERIAL PRIMARY KEY,
     customer_id INT NOT NULL REFERENCES customers(id),
-    name        VARCHAR(100) NOT NULL DEFAULT 'My Wishlist',
+    name        VARCHAR(100) NOT NULL DEFAULT 'Mi Lista',
     is_public   BOOLEAN NOT NULL DEFAULT FALSE,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 --rollback DROP TABLE wishlists;
 ```
 
-### DATABASECHANGELOG Table
-Liquibase creates this table automatically in your database. It records every applied changeset:
+### Tabla DATABASECHANGELOG
+Liquibase la crea automáticamente en tu base de datos. Registra cada changeset aplicado:
 
 | ID | AUTHOR | FILENAME | DATEEXECUTED | MD5SUM |
 |---|---|---|---|---|
@@ -59,19 +59,19 @@ Liquibase creates this table automatically in your database. It records every ap
 | v1.2.0-create-wishlist | luisvalencia | v1.2.0/001-customer-wishlist.sql | 2026-04-16 | 8:def... |
 
 ### Rollback
-Every changeset in this project defines an explicit rollback. Liquibase executes them in reverse order when you roll back.
+Cada changeset en este proyecto define un rollback explícito. Liquibase los ejecuta en orden inverso al hacer rollback.
 
 ```sql
---changeset luisvalencia:v1.3.0-add-discount-price-to-variants
+--changeset luisvalencia:v1.3.0-add-discount-price
 ALTER TABLE product_variants ADD COLUMN discount_price NUMERIC(12,2);
 --rollback ALTER TABLE product_variants DROP COLUMN discount_price;
 ```
 
 ---
 
-## Database Schema
+## Esquema de la Base de Datos
 
-This demo uses a 20-table e-commerce domain:
+Esta demo usa un dominio e-commerce con 20 tablas:
 
 ```
 countries → states → cities
@@ -88,170 +88,170 @@ suppliers       ↓
              reviews
 ```
 
-**Changelog versions track these additions on top of the base schema:**
+**Las versiones del changelog agregan lo siguiente sobre el esquema base:**
 
-| Version | Changes |
+| Versión | Cambios |
 |---|---|
-| `baseline` | 20 tables registered (already existed, not executed) |
-| `v1.1.0` | Product tagging system + `weight_kg` column |
-| `v1.2.0` | Wishlists, notifications, loyalty points, 3 views |
-| `v1.3.0` | Discount rules, price history, sale views |
-| `v1.4.0` | Audit log, login history, soft delete, suspicious login view |
+| `baseline` | 20 tablas registradas (ya existían, no se ejecutan) |
+| `v1.1.0` | Sistema de etiquetas de productos + columna `weight_kg` |
+| `v1.2.0` | Wishlists, notificaciones, puntos de lealtad, 3 vistas |
+| `v1.3.0` | Reglas de descuento, historial de precios, 2 vistas |
+| `v1.4.0` | Auditoría, historial de logins, soft delete, 2 vistas |
 
 ---
 
-## CI/CD Pipeline
+## Pipeline CI/CD
 
 ![Database CI/CD](https://cdn.prod.website-files.com/65c3a844357606c1b08a1e98/6679f2766602fd5347cbccfe_AD_4nXc03VPjXoQsxo6ke_ty0npQLwubd8dMJUcDrL5KtvFXU3lrCz4E4JN7snhtJEWKfB6p7zcZiFvEGJXi1q6cVgSUoGZ5x5B72MOV0eYXm9A3F7TFeiIafhg2QnEyKJ6xyQQqx-8ph170hdGY2U-emP0JuWw.png)
 
-The GitHub Actions workflow (`.github/workflows/liquibase.yml`) runs automatically on every push to `main` that touches the `changelog/` folder.
+El workflow de GitHub Actions (`.github/workflows/liquibase.yml`) se ejecuta automáticamente en cada push a `main` que modifique archivos dentro de `changelog/`.
 
-### Automatic flow (push to main)
+### Flujo automático (push a main)
 
 ```
-Push to main
+Push a main
      │
      ▼
-┌─────────────┐     fail     ┌──────────────┐
-│   validate  │ ────────────▶│  ✗ blocked   │
+┌─────────────┐    falla     ┌──────────────┐
+│   validate  │ ────────────▶│  ✗ bloqueado │
 │   + status  │              └──────────────┘
 └─────────────┘
-     │ pass
+     │ pasa
      ▼
 ┌─────────────┐
-│   update    │  ← applies pending changesets
+│   update    │  ← aplica los changesets pendientes
 └─────────────┘
      │
      ▼
-┌─────────────────────────┐
-│  tag deploy-{git-sha}   │  ← marks rollback point
-└─────────────────────────┘
+┌──────────────────────────┐
+│  tag deploy-{git-sha}    │  ← marca punto de rollback
+└──────────────────────────┘
 ```
 
-### Manual operations (workflow_dispatch)
+### Operaciones manuales (workflow_dispatch)
 
-You can trigger any operation manually from **Actions → Liquibase Migrations → Run workflow**:
+Desde **Actions → Liquibase Migrations → Run workflow** se puede lanzar cualquier operación:
 
-| Operation | Description |
+| Operación | Descripción |
 |---|---|
-| `update` | Apply all pending changesets |
-| `status` | Show pending changesets without applying |
-| `validate` | Check changelog syntax and integrity |
-| `changelog-sync` | Mark all changesets as applied without executing (baseline setup) |
-| `rollback-count` | Roll back the last N changesets |
-| `rollback` | Roll back to a specific tag |
-| `tag` | Create a manual tag at current state |
+| `update` | Aplica todos los changesets pendientes |
+| `status` | Muestra qué changesets están pendientes sin aplicarlos |
+| `validate` | Verifica la sintaxis e integridad del changelog |
+| `changelog-sync` | Marca todos los changesets como aplicados sin ejecutarlos (setup de baseline) |
+| `rollback-count` | Revierte los últimos N changesets |
+| `rollback` | Revierte hasta un tag específico |
+| `tag` | Crea un tag manual en el estado actual |
 
 ---
 
-## Getting Started
+## Cómo Empezar
 
-### Prerequisites
-- Docker (for running Liquibase locally)
-- PostgreSQL database (this demo uses [Neon](https://neon.tech))
+### Requisitos
+- Docker (para ejecutar Liquibase localmente)
+- Base de datos PostgreSQL (esta demo usa [Neon](https://neon.tech))
 
-### 1. Initialize the database (one time)
+### 1. Inicializar la base de datos (una sola vez)
 
-Run the initial scripts manually in your database:
+Ejecutar los scripts iniciales manualmente en tu base de datos:
 
 ```bash
 psql $DATABASE_URL -f scripts/01-schema.sql
 psql $DATABASE_URL -f scripts/02-seed.sql
 ```
 
-### 2. Configure local credentials
+### 2. Configurar credenciales locales
 
 ```bash
 cp liquibase.properties.example liquibase.properties
-# Edit liquibase.properties with your DB credentials
+# Editar liquibase.properties con tus credenciales
 ```
 
-### 3. Register the baseline
+### 3. Registrar el baseline
 
-Tell Liquibase the initial schema already exists and should not be re-executed:
+Indicarle a Liquibase que el esquema inicial ya existe y no debe ejecutarse nuevamente:
 
 ```bash
 docker run --rm \
   -v $(pwd):/liquibase/workspace \
   -w /liquibase/workspace \
   liquibase/liquibase:4.29 \
-  --url="jdbc:postgresql://your-host/your-db?sslmode=require" \
-  --username=your_user \
-  --password=your_password \
+  --url="jdbc:postgresql://tu-host/tu-db?sslmode=require" \
+  --username=tu_usuario \
+  --password=tu_password \
   --changeLogFile=changelog/db.changelog-master.yaml \
   changelog-sync
 ```
 
-Or trigger `changelog-sync` from **GitHub Actions → Run workflow**.
+O disparar `changelog-sync` desde **GitHub Actions → Run workflow**.
 
-### 4. Apply changes
+### 4. Aplicar cambios
 
 ```bash
 docker run --rm \
   -v $(pwd):/liquibase/workspace \
   -w /liquibase/workspace \
   liquibase/liquibase:4.29 \
-  --url="jdbc:postgresql://your-host/your-db?sslmode=require" \
-  --username=your_user \
-  --password=your_password \
+  --url="jdbc:postgresql://tu-host/tu-db?sslmode=require" \
+  --username=tu_usuario \
+  --password=tu_password \
   --changeLogFile=changelog/db.changelog-master.yaml \
   update
 ```
 
 ---
 
-## GitHub Actions Setup
+## Configuración de GitHub Actions
 
-Add these secrets to your repository (**Settings → Secrets and variables → Actions**):
+Agregar estos secrets en el repositorio (**Settings → Secrets and variables → Actions**):
 
-| Secret | Value |
+| Secret | Valor |
 |---|---|
-| `DB_USERNAME` | Your database username |
-| `DB_PASSWORD` | Your database password |
+| `DB_USERNAME` | Usuario de la base de datos |
+| `DB_PASSWORD` | Contraseña de la base de datos |
 
-The `DB_URL` is defined directly in the workflow file as it contains no sensitive data.
+La `DB_URL` está definida directamente en el archivo del workflow ya que no contiene datos sensibles.
 
 ---
 
-## Adding a New Database Change
+## Cómo Agregar un Nuevo Cambio
 
-1. Create a new file under the appropriate version folder:
+1. Crear un nuevo archivo en la carpeta de la versión correspondiente:
 
 ```bash
-changelog/v1.5.0/001-my-change.sql
+changelog/v1.5.0/001-mi-cambio.sql
 ```
 
-2. Write your changeset with rollback:
+2. Escribir el changeset con su rollback:
 
 ```sql
 --liquibase formatted sql
 
---changeset yourname:v1.5.0-my-change
+--changeset tunombre:v1.5.0-mi-cambio
 ALTER TABLE products ADD COLUMN rating_avg NUMERIC(3,2);
 --rollback ALTER TABLE products DROP COLUMN rating_avg;
 ```
 
-3. Register it in the master changelog:
+3. Registrarlo en el changelog maestro:
 
 ```yaml
 # changelog/db.changelog-master.yaml
 - include:
-    file: changelog/v1.5.0/001-my-change.sql
+    file: changelog/v1.5.0/001-mi-cambio.sql
 ```
 
-4. Open a PR to `main` — the pipeline validates and applies it automatically on merge.
+4. Abrir un PR hacia `main` — el pipeline valida y aplica el cambio automáticamente al hacer merge.
 
 ---
 
-## Rollback Examples
+## Ejemplos de Rollback
 
-Roll back the last 3 changesets:
+Revertir los últimos 3 changesets:
 > Actions → Run workflow → `rollback-count` → count: `3`
 
-Roll back to a specific deployment:
+Revertir hasta un deployment específico:
 > Actions → Run workflow → `rollback` → tag: `deploy-abc1234`
 
-Roll back locally:
+Revertir localmente:
 ```bash
 docker run --rm \
   -v $(pwd):/liquibase/workspace \
@@ -264,35 +264,52 @@ docker run --rm \
 
 ---
 
-## Project Structure
+## Trabajo en Equipo y Conflictos
+
+Cuando dos personas trabajan en requerimientos distintos en paralelo, cada una crea su propia feature branch con su propio changelog. El único archivo que puede generar conflicto es `db.changelog-master.yaml` si ambas lo modifican al mismo tiempo.
+
+La solución es hacer rebase antes del merge:
+
+```bash
+git fetch origin
+git rebase origin/main
+# resolver conflicto en db.changelog-master.yaml si existe
+git push origin feature/mi-rama --force-with-lease
+```
+
+**Regla importante:** el orden de los changesets en el master changelog debe respetarse. Nunca reordenar changesets que ya fueron aplicados en producción.
+
+---
+
+## Estructura del Proyecto
 
 ```
 demo-liquibase/
 ├── .github/
 │   └── workflows/
-│       └── liquibase.yml          ← CI/CD pipeline
+│       └── liquibase.yml          ← pipeline CI/CD
 ├── changelog/
-│   ├── db.changelog-master.yaml   ← master changelog index
-│   ├── baseline/                  ← initial schema (changelogSync only)
-│   ├── v1.1.0/                    ← product tags
-│   ├── v1.2.0/                    ← wishlist & notifications
-│   ├── v1.3.0/                    ← discount rules
-│   └── v1.4.0/                    ← audit log
+│   ├── db.changelog-master.yaml   ← índice maestro del changelog
+│   ├── baseline/                  ← esquema inicial (solo changelogSync)
+│   ├── v1.1.0/                    ← etiquetas de productos
+│   ├── v1.2.0/                    ← wishlist y notificaciones
+│   ├── v1.3.0/                    ← reglas de descuento
+│   └── v1.4.0/                    ← auditoría
 ├── scripts/
-│   ├── 01-schema.sql              ← initial DDL (run once manually)
-│   └── 02-seed.sql                ← initial data (run once manually)
-├── liquibase.properties.example   ← local config template
+│   ├── 01-schema.sql              ← DDL inicial (ejecutar una vez a mano)
+│   └── 02-seed.sql                ← datos iniciales (ejecutar una vez a mano)
+├── liquibase.properties.example   ← plantilla de configuración local
 └── README.md
 ```
 
 ---
 
-## Tech Stack
+## Stack Tecnológico
 
-| Tool | Purpose |
+| Herramienta | Propósito |
 |---|---|
-| [Liquibase 4.29](https://www.liquibase.com) | Database change management |
-| [PostgreSQL 16](https://www.postgresql.org) | Database engine |
-| [Neon](https://neon.tech) | Serverless PostgreSQL (free tier) |
-| [GitHub Actions](https://github.com/features/actions) | CI/CD pipeline |
-| [Docker](https://www.docker.com) | Liquibase runtime |
+| [Liquibase 4.29](https://www.liquibase.com) | Gestión de cambios de base de datos |
+| [PostgreSQL 16](https://www.postgresql.org) | Motor de base de datos |
+| [Neon](https://neon.tech) | PostgreSQL serverless (capa gratuita) |
+| [GitHub Actions](https://github.com/features/actions) | Pipeline CI/CD |
+| [Docker](https://www.docker.com) | Runtime de Liquibase |
