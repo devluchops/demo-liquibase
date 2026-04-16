@@ -27,6 +27,7 @@ env:
   DB_URL: jdbc:postgresql://ep-shy-union-amn03cdc.c-5.us-east-1.aws.neon.tech/neondb?sslmode=require
   CHANGELOG_FILE: changelog/db.changelog-master.yaml
   LIQUIBASE_IMAGE: liquibase/liquibase:4.29
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
   validate:
@@ -34,8 +35,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        env:
-          FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
       - name: Liquibase Validate
         run: |
@@ -68,8 +67,6 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     steps:
       - uses: actions/checkout@v4
-        env:
-          FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
       - name: Liquibase Update
         run: |
@@ -89,8 +86,6 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     steps:
       - uses: actions/checkout@v4
-        env:
-          FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
       - name: Liquibase ${{ github.event.inputs.operation }}
         run: |
