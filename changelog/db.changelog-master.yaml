@@ -3,3 +3,7 @@ databaseChangeLog:
       file: changelog/baseline/001-baseline.sql
   - include:
       file: changelog/v1.1.0/001-add-product-tags.sql
+  - include:
+      file: changelog/v1.2.0/001-customer-wishlist.sql
+  - include:
+      file: changelog/v1.2.0/002-seed-and-views.sql
