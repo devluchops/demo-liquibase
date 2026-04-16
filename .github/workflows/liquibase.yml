@@ -20,8 +20,8 @@ on:
           - update
           - status
           - validate
-          - changelogSync
-          - rollbackCount
+          - changelog-sync
+          - rollback-count
 
 env:
   DB_URL: jdbc:postgresql://ep-shy-union-amn03cdc.c-5.us-east-1.aws.neon.tech/neondb?sslmode=require
